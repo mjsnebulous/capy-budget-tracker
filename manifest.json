@@ -1,0 +1,9 @@
+{
+  "name": "Capy Budget Tracker",
+  "short_name": "Capy",
+  "description": "Chill personal & family budget tracker with a sleeping capybara mascot.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF7F2",
+  "theme_color": "#6E472B"
+}
