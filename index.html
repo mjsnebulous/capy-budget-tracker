@@ -1755,9 +1755,19 @@
                       <div class="text-[11px] text-[#85756A] capitalize">${acc.type === 'ewallet' ? 'E-Wallet' : acc.type}${isCredit && acc.dueDay ? ` • Due ${acc.dueDay}` : ''}</div>
                     </div>
                   </div>
-                  <div class="text-right">
-                    <div class="text-sm font-extrabold ${acc.balance < 0 ? 'text-rose-500' : ''}">${fmtMoney(acc.balance)}</div>
-                    ${isCredit ? `<div class="text-[10px] text-[#85756A]">of ${fmtMoney(limit)} limit</div>` : ''}
+                  <div class="flex items-center gap-2 shrink-0">
+                    <div class="text-right">
+                      <div class="text-sm font-extrabold ${acc.balance < 0 ? 'text-rose-500' : ''}">${fmtMoney(acc.balance)}</div>
+                      ${isCredit ? `<div class="text-[10px] text-[#85756A]">of ${fmtMoney(limit)} limit</div>` : ''}
+                    </div>
+                    <div class="flex flex-col gap-1">
+                      <button data-edit-acc="${acc.id}" type="button" title="Edit account or balance" class="p-1 rounded-lg bg-[#F3ECE2] dark:bg-[#2E251F] hover:opacity-80 transition">
+                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                      </button>
+                      <button data-del-acc="${acc.id}" type="button" title="Delete account" class="p-1 rounded-lg bg-rose-50 dark:bg-rose-900/30 text-rose-500 hover:opacity-80 transition">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                      </button>
+                    </div>
                   </div>
                 </div>
                 ${isCredit ? `
@@ -1789,6 +1799,25 @@
           saveState();
           render();
           showToast('Holding removed');
+        });
+      });
+
+      container.querySelectorAll('[data-edit-acc]').forEach(btn => {
+        btn.addEventListener('click', () => openEditAccountModal(btn.dataset.editAcc));
+      });
+
+      container.querySelectorAll('[data-del-acc]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const space = ws();
+          if (space.accounts.length <= 1) {
+            return showToast('Keep at least 1 account — add a new one first or edit this one');
+          }
+          const acc = space.accounts.find(a => a.id === btn.dataset.delAcc);
+          if (!acc) return;
+          space.accounts = space.accounts.filter(a => a.id !== acc.id);
+          saveState();
+          render();
+          showToast(`Removed "${acc.name}"`);
         });
       });
     }
@@ -1999,8 +2028,12 @@
                     ${!g.archived ? `
                       <button data-deposit-goal="${g.id}" type="button" class="flex-1 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold hover:bg-emerald-700 transition">+ Deposit</button>
                       <button data-archive-goal="${g.id}" type="button" class="px-3 py-1.5 rounded-xl bg-[#EFE8DE] dark:bg-[#312721] text-xs font-semibold hover:opacity-80">Archive</button>
+                      <button data-del-goal="${g.id}" type="button" title="Delete goal" class="p-1.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-500 hover:opacity-80">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
                     ` : `
                       <button data-restore-goal="${g.id}" type="button" class="flex-1 py-1.5 rounded-xl bg-amber-600 text-white text-xs font-semibold">Restore Goal</button>
+                      <button data-del-goal="${g.id}" type="button" class="px-3 py-1.5 rounded-xl bg-rose-50 dark:bg-rose-900/30 text-rose-500 text-xs font-semibold hover:opacity-80">Delete</button>
                     `}
                   </div>
                 </div>
@@ -2053,6 +2086,17 @@
         btn.addEventListener('click', () => {
           const g = ws().goals.find(x => x.id === btn.dataset.restoreGoal);
           if (g) { g.archived = false; saveState(); render(); showToast(`Restored "${g.name}"`); }
+        });
+      });
+
+      container.querySelectorAll('[data-del-goal]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const space = ws();
+          const g = space.goals.find(x => x.id === btn.dataset.delGoal);
+          space.goals = space.goals.filter(x => x.id !== btn.dataset.delGoal);
+          saveState();
+          render();
+          showToast(g ? `Deleted "${g.name}"` : 'Goal deleted');
         });
       });
     }
@@ -2351,6 +2395,38 @@
     }
 
     // ==================== GOAL & BUDGET EDIT MODALS ====================
+    function openEditAccountModal(accId) {
+      const acc = ws().accounts.find(a => a.id === accId);
+      if (!acc) return;
+      const cur = CURRENCIES[state.currency] || CURRENCIES.PHP;
+      document.getElementById('goalModalTitle').textContent = `Edit ${escapeHtml(acc.name)}`;
+      document.getElementById('goalModalForm').innerHTML = `
+        <div>
+          <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Account / Fund Name</label>
+          <input id="editAccName" type="text" value="${escapeHtml(acc.name)}" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-3 py-2 outline-none" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Current Balance (${cur.symbol})</label>
+          <input id="editAccBal" type="number" step="any" value="${(acc.balance * cur.rate).toFixed(2)}" class="w-full text-sm font-bold bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-3 py-2 outline-none" />
+        </div>
+        <button id="btnConfirmEditAcc" type="button" class="w-full py-2.5 rounded-2xl bg-[#2C221E] dark:bg-yuzu text-white dark:text-[#1A120C] font-bold text-sm">Save Changes</button>
+      `;
+      document.getElementById('modalGoalAction').classList.remove('hidden');
+      document.getElementById('btnConfirmEditAcc').addEventListener('click', () => {
+        const name = document.getElementById('editAccName').value.trim();
+        const val = parseFloat(document.getElementById('editAccBal').value);
+        if (!name) return showToast('Enter an account name');
+        if (!isNaN(val)) {
+          acc.name = name;
+          acc.balance = val / cur.rate;
+          saveState();
+          document.getElementById('modalGoalAction').classList.add('hidden');
+          render();
+          showToast(`Updated "${name}"`);
+        }
+      });
+    }
+
     function openEditBudgetModal(catId) {
       const b = ws().budgets.find(x => x.categoryId === catId);
       const cat = getCategory(catId);
