@@ -201,6 +201,30 @@
     html.theme-apothecary #headerSubtitle {
       color: #5C6B5E !important;
     }
+    @keyframes maomaoHover {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    html.theme-apothecary #deviceContainer {
+      margin-top: 4.5rem !important;
+    }
+    @media (min-width: 640px) {
+      html.theme-apothecary #deviceContainer {
+        margin-top: 6.75rem !important;
+      }
+    }
+    html.theme-apothecary #mascotStage {
+      top: -68px !important;
+    }
+    @media (min-width: 640px) {
+      html.theme-apothecary #mascotStage {
+        top: -108px !important;
+      }
+    }
+    html.theme-apothecary #capySleepImg {
+      animation: maomaoHover 3.4s ease-in-out infinite !important;
+      filter: drop-shadow(0 12px 14px rgba(24, 48, 36, 0.30));
+    }
 
   </style>
 </head>
@@ -442,6 +466,43 @@
                 </div>
               </div>
 
+              <!-- Optional Recurring Schedule -->
+              <div id="txRecurringWrap" class="rounded-2xl bg-[#F5EFE6] dark:bg-[#231C18] border border-[#E5DACB] dark:border-[#3A2E27] p-2.5 space-y-2">
+                <label class="flex items-center justify-between gap-2 cursor-pointer select-none">
+                  <span class="flex items-center gap-1.5 text-[11px] font-semibold">
+                    <span>🔁</span>
+                    <span>Also add as recurring schedule</span>
+                  </span>
+                  <input id="txMakeRecurring" type="checkbox" class="w-4 h-4 rounded accent-amber-500 cursor-pointer" />
+                </label>
+                <div id="txRecurringFields" class="hidden grid grid-cols-2 gap-2 pt-1">
+                  <div>
+                    <label class="block text-[10px] font-semibold text-[#7A6A5F] dark:text-[#A39388] mb-1">Type</label>
+                    <select id="txRecKindSelect" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-1.5 outline-none">
+                      <option value="expense">Other Expense</option>
+                      <option value="credit_card">Credit Card</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-[#7A6A5F] dark:text-[#A39388] mb-1">Frequency</label>
+                    <select id="txRecFreqSelect" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-1.5 outline-none">
+                      <option value="monthly">Monthly</option>
+                      <option value="biweekly">Bi-weekly</option>
+                      <option value="weekly">Weekly</option>
+                      <option value="yearly">Yearly</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-[#7A6A5F] dark:text-[#A39388] mb-1">Next Due Date</label>
+                    <input id="txRecDueDateInput" type="date" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-1.5 outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-[10px] font-semibold text-[#7A6A5F] dark:text-[#A39388] mb-1">Installments (0=∞)</label>
+                    <input id="txRecInstInput" type="number" min="0" value="0" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-1.5 outline-none" />
+                  </div>
+                </div>
+              </div>
+
               <button id="btnSaveTx" type="button" class="w-full py-3 rounded-2xl bg-[#2C221E] dark:bg-yuzu text-white dark:text-[#1A120C] font-bold text-sm shadow-md hover:opacity-95 active:scale-[0.99] transition">
                 Save Transaction
               </button>
@@ -516,6 +577,20 @@
                 </button>
               </div>
               <div id="goalModalForm" class="space-y-2.5"></div>
+            </div>
+          </div>
+
+          <!-- 4b. Delete Confirmation Modal -->
+          <div id="modalConfirm" class="hidden fixed sm:absolute inset-0 z-50 bg-black/55 backdrop-blur-[2px] flex items-center justify-center p-4">
+            <div class="w-full max-w-[330px] bg-paper dark:bg-cocoa rounded-3xl border border-[#E5DACB] dark:border-[#3B2F28] shadow-2xl p-5 space-y-4">
+              <div class="space-y-1.5">
+                <h2 id="confirmModalTitle" class="text-base font-bold">Confirm Delete</h2>
+                <p id="confirmModalMessage" class="text-xs text-[#6E5F55] dark:text-[#B5A59A] leading-relaxed">Are you sure you want to delete this item?</p>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button id="btnConfirmCancel" type="button" class="py-2.5 rounded-2xl bg-[#EFE8DE] dark:bg-[#312721] text-xs font-semibold hover:opacity-85 transition">Cancel</button>
+                <button id="btnConfirmOk" type="button" class="py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">Delete</button>
+              </div>
             </div>
           </div>
 
@@ -1209,10 +1284,11 @@
     function computeTotals(space = ws()) {
       ensureSpaceCollections(space);
       const inv = computeInvestmentTotals(space);
-      const liquidNet = space.accounts.reduce((s, a) => s + a.balance, 0);
-      const netWorth = liquidNet + inv.valuePhp;
-      const totalAssets = space.accounts.filter(a => a.balance >= 0).reduce((s, a) => s + a.balance, 0) + inv.valuePhp;
+      const cashBanks = space.accounts.filter(a => a.balance >= 0).reduce((s, a) => s + a.balance, 0);
       const totalLiabilities = space.accounts.filter(a => a.balance < 0).reduce((s, a) => s + Math.abs(a.balance), 0);
+      const liquidNet = cashBanks - totalLiabilities;
+      const netWorth = cashBanks - totalLiabilities + inv.valuePhp;
+      const totalAssets = cashBanks + inv.valuePhp;
       const monthTx = space.transactions.filter(t => (t.date || '').startsWith(state.selectedMonth || getCurrentMonthISO()));
       const monthIncome = monthTx.filter(t => t.type === 'income').reduce((s, t) => s + t.amount, 0);
       const monthExpense = monthTx.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
@@ -1220,7 +1296,7 @@
       const activeYm = state.selectedMonth || getCurrentMonthISO();
       const todayExpense = space.transactions.filter(t => t.type === 'expense' && t.date === todayStr).reduce((s, t) => s + t.amount, 0);
       const todayIncome = space.transactions.filter(t => t.type === 'income' && t.date === todayStr).reduce((s, t) => s + t.amount, 0);
-      return { netWorth, liquidNet, invValue: inv.valuePhp, totalAssets, totalLiabilities, monthIncome, monthExpense, todayExpense, todayIncome };
+      return { netWorth, cashBanks, liquidNet, invValue: inv.valuePhp, totalAssets, totalLiabilities, monthIncome, monthExpense, todayExpense, todayIncome };
     }
 
     function generateSmartFeedback(tx) {
@@ -1657,8 +1733,8 @@
                     </span>
                     <div class="flex items-center gap-1">
                       <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-semibold">${b.dueDate.slice(5)}</span>
-                      <button data-edit-bill="${b.id}" type="button" title="Edit recurring item" class="text-[#9A8B80] hover:text-amber-600 text-[11px] leading-none px-0.5">✎</button>
-                      <button data-del-bill="${b.id}" type="button" title="Remove recurring item" class="text-[#9A8B80] hover:text-rose-500 text-xs leading-none px-0.5">&times;</button>
+                      <button data-edit-bill="${b.id}" type="button" title="Edit recurring item" class="p-1 rounded-md text-[#7A6A5F] hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-900/30 text-[11px] leading-none transition">✎</button>
+                      <button data-del-bill="${b.id}" type="button" title="Remove recurring item" class="p-1 rounded-md text-[#9A8B80] hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/30 text-xs leading-none transition">&times;</button>
                     </div>
                   </div>
                   <div class="text-xs font-bold truncate">${escapeHtml(b.name)}</div>
@@ -1824,10 +1900,17 @@
 
       container.querySelectorAll('[data-del-tpl]').forEach(btn => {
         btn.addEventListener('click', () => {
-          ws().templates = ws().templates.filter(t => t.id !== btn.dataset.delTpl);
-          saveState();
-          render();
-          showToast('Template removed');
+          const tpl = ws().templates.find(t => t.id === btn.dataset.delTpl);
+          openConfirmModal({
+            title: 'Delete Template',
+            message: `Remove "${tpl ? tpl.name : 'this template'}"?`,
+            onConfirm: () => {
+              ws().templates = ws().templates.filter(t => t.id !== btn.dataset.delTpl);
+              saveState();
+              render();
+              showToast('Template removed');
+            }
+          });
         });
       });
 
@@ -1840,9 +1923,17 @@
 
       container.querySelectorAll('[data-del-note]').forEach(btn => {
         btn.addEventListener('click', () => {
-          ws().notes = ws().notes.filter(x => x.id !== btn.dataset.delNote);
-          saveState();
-          render();
+          const n = ws().notes.find(x => x.id === btn.dataset.delNote);
+          openConfirmModal({
+            title: 'Delete Note',
+            message: `Remove "${n ? n.text : 'this note'}"?`,
+            onConfirm: () => {
+              ws().notes = ws().notes.filter(x => x.id !== btn.dataset.delNote);
+              saveState();
+              render();
+              showToast('Note removed');
+            }
+          });
         });
       });
 
@@ -1860,10 +1951,17 @@
       container.querySelectorAll('[data-del-bill]').forEach(btn => {
         btn.addEventListener('click', () => {
           const space = ws();
-          space.bills = space.bills.filter(b => b.id !== btn.dataset.delBill);
-          saveState();
-          render();
-          showToast('Recurring item removed');
+          const b = space.bills.find(x => x.id === btn.dataset.delBill);
+          openConfirmModal({
+            title: 'Delete Recurring Item',
+            message: `Remove "${b ? b.name : 'this recurring item'}" from your schedule?`,
+            onConfirm: () => {
+              space.bills = space.bills.filter(x => x.id !== btn.dataset.delBill);
+              saveState();
+              render();
+              showToast('Recurring item removed');
+            }
+          });
         });
       });
 
@@ -1887,7 +1985,12 @@
       container.querySelectorAll('[data-del-tx]').forEach(btn => {
         btn.addEventListener('click', e => {
           e.stopPropagation();
-          deleteTransaction(btn.dataset.delTx);
+          const tx = ws().transactions.find(t => t.id === btn.dataset.delTx);
+          openConfirmModal({
+            title: 'Delete Transaction',
+            message: `Delete "${tx ? tx.note : 'this transaction'}"${tx ? ' (' + fmtMoney(tx.amount) + ')' : ''}?`,
+            onConfirm: () => deleteTransaction(btn.dataset.delTx)
+          });
         });
       });
 
@@ -1926,7 +2029,7 @@
           <div class="grid grid-cols-3 gap-2 pt-2 border-t border-[#EFE8DE] dark:border-[#312721]">
             <div>
               <span class="text-[10px] text-[#85756A]">Cash/Banks</span>
-              <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${fmtMoney(totals.liquidNet)}</div>
+              <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400">${fmtMoney(totals.cashBanks)}</div>
             </div>
             <div>
               <span class="text-[10px] text-[#85756A]">Investments</span>
@@ -1978,9 +2081,6 @@
           <h2 class="text-xs font-bold uppercase tracking-wider text-[#7A6A5F] dark:text-[#A39388] px-0.5">${isFamily() ? 'Shared Family Accounts' : 'Personal Accounts'} (${space.accounts.length})</h2>
           ${space.accounts.map(acc => {
             const isCredit = acc.type === 'credit';
-            const used = isCredit ? Math.abs(Math.min(0, acc.balance)) : 0;
-            const limit = acc.creditLimit || 50000;
-            const pct = isCredit ? Math.min(100, Math.round((used / limit) * 100)) : 0;
             return `
               <div class="p-3.5 rounded-2xl bg-white dark:bg-cocoa border border-[#EAE0D3] dark:border-[#332822] shadow-sm space-y-2">
                 <div class="flex items-center justify-between gap-3">
@@ -1996,7 +2096,7 @@
                   <div class="flex items-center gap-2 shrink-0">
                     <div class="text-right">
                       <div class="text-sm font-extrabold ${acc.balance < 0 ? 'text-rose-500' : ''}">${fmtMoney(acc.balance)}</div>
-                      ${isCredit ? `<div class="text-[10px] text-[#85756A]">of ${fmtMoney(limit)} limit</div>` : ''}
+
                     </div>
                     <div class="flex flex-col gap-1">
                       <button data-edit-acc="${acc.id}" type="button" title="Edit account or balance" class="p-1 rounded-lg bg-[#F3ECE2] dark:bg-[#2E251F] hover:opacity-80 transition">
@@ -2008,17 +2108,7 @@
                     </div>
                   </div>
                 </div>
-                ${isCredit ? `
-                  <div class="space-y-1">
-                    <div class="w-full h-1.5 rounded-full bg-[#EDE5D9] dark:bg-[#332822] overflow-hidden">
-                      <div class="h-full rounded-full bg-amber-500" style="width:${pct}%"></div>
-                    </div>
-                    <div class="flex justify-between text-[10px] text-[#85756A]">
-                      <span>${pct}% utilized</span>
-                      <span>Available: ${fmtMoney(Math.max(0, limit - used))}</span>
-                    </div>
-                  </div>
-                ` : ''}
+
               </div>
             `;
           }).join('')}
@@ -2033,10 +2123,17 @@
       if (btnRefCrypto) btnRefCrypto.addEventListener('click', refreshLiveCryptoPrices);
       container.querySelectorAll('[data-del-inv]').forEach(btn => {
         btn.addEventListener('click', () => {
-          ws().investments = ws().investments.filter(h => h.id !== btn.dataset.delInv);
-          saveState();
-          render();
-          showToast('Holding removed');
+          const h = ws().investments.find(x => x.id === btn.dataset.delInv);
+          openConfirmModal({
+            title: 'Delete Holding',
+            message: `Remove "${h ? h.symbol : 'this holding'}" from your portfolio?`,
+            onConfirm: () => {
+              ws().investments = ws().investments.filter(x => x.id !== btn.dataset.delInv);
+              saveState();
+              render();
+              showToast('Holding removed');
+            }
+          });
         });
       });
 
@@ -2052,10 +2149,16 @@
           }
           const acc = space.accounts.find(a => a.id === btn.dataset.delAcc);
           if (!acc) return;
-          space.accounts = space.accounts.filter(a => a.id !== acc.id);
-          saveState();
-          render();
-          showToast(`Removed "${acc.name}"`);
+          openConfirmModal({
+            title: 'Delete Account',
+            message: `Remove "${acc.name}" (${fmtMoney(acc.balance)})?`,
+            onConfirm: () => {
+              space.accounts = space.accounts.filter(a => a.id !== acc.id);
+              saveState();
+              render();
+              showToast(`Removed "${acc.name}"`);
+            }
+          });
         });
       });
     }
@@ -2299,8 +2402,15 @@
       });
       container.querySelectorAll('[data-del-debt]').forEach(btn => {
         btn.addEventListener('click', () => {
-          ws().debts = ws().debts.filter(x => x.id !== btn.dataset.delDebt);
-          saveState(); render(); showToast('Entry removed');
+          const d = ws().debts.find(x => x.id === btn.dataset.delDebt);
+          openConfirmModal({
+            title: 'Delete Entry',
+            message: `Remove "${d ? d.person : 'this debt entry'}"?`,
+            onConfirm: () => {
+              ws().debts = ws().debts.filter(x => x.id !== btn.dataset.delDebt);
+              saveState(); render(); showToast('Entry removed');
+            }
+          });
         });
       });
 
@@ -2336,10 +2446,16 @@
         btn.addEventListener('click', () => {
           const space = ws();
           const g = space.goals.find(x => x.id === btn.dataset.delGoal);
-          space.goals = space.goals.filter(x => x.id !== btn.dataset.delGoal);
-          saveState();
-          render();
-          showToast(g ? `Deleted "${g.name}"` : 'Goal deleted');
+          openConfirmModal({
+            title: 'Delete Goal',
+            message: `Delete "${g ? g.name : 'this goal'}"?`,
+            onConfirm: () => {
+              space.goals = space.goals.filter(x => x.id !== btn.dataset.delGoal);
+              saveState();
+              render();
+              showToast(g ? `Deleted "${g.name}"` : 'Goal deleted');
+            }
+          });
         });
       });
     }
@@ -2747,6 +2863,21 @@
 
       syncQuickAddForm();
 
+      const recWrap = document.getElementById('txRecurringWrap');
+      const recChk = document.getElementById('txMakeRecurring');
+      const recFields = document.getElementById('txRecurringFields');
+      if (recWrap && recChk && recFields) {
+        recChk.checked = false;
+        recFields.classList.add('hidden');
+        recWrap.classList.toggle('hidden', !!existing || quickAddType !== 'expense');
+        const nextDue = new Date();
+        nextDue.setMonth(nextDue.getMonth() + 1);
+        document.getElementById('txRecDueDateInput').value = nextDue.toISOString().slice(0, 10);
+        document.getElementById('txRecFreqSelect').value = 'monthly';
+        document.getElementById('txRecKindSelect').value = 'expense';
+        document.getElementById('txRecInstInput').value = '0';
+      }
+
       if (existing) {
         document.getElementById('txAmountInput').value = String(Number((existing.amount * cur.rate).toFixed(2)));
         document.getElementById('txAccountSelect').value = existing.accountId;
@@ -2805,6 +2936,8 @@
 
       const memWrap = document.getElementById('txMemberWrap');
       memWrap.classList.toggle('hidden', !isFamily());
+      const _rw = document.getElementById('txRecurringWrap');
+      if (_rw) _rw.classList.toggle('hidden', !!editingTxId || quickAddType !== 'expense');
       if (isFamily()) {
         document.getElementById('txMemberSelect').innerHTML = state.familyMembers
           .map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
@@ -3251,9 +3384,33 @@
         date: chosenDate,
         member: chosenMem
       });
+      let addedRecurring = false;
+      const makeRec = document.getElementById('txMakeRecurring');
+      if (newTx && quickAddType === 'expense' && makeRec && makeRec.checked) {
+        const cur = CURRENCIES[state.currency] || CURRENCIES.PHP;
+        const recKindVal = document.getElementById('txRecKindSelect').value || 'expense';
+        const recFreqVal = document.getElementById('txRecFreqSelect').value || 'monthly';
+        const recDueVal = document.getElementById('txRecDueDateInput').value || getTodayISO();
+        const recInstVal = Math.max(0, parseInt(document.getElementById('txRecInstInput').value, 10) || 0);
+        ws().bills.push({
+          id: 'bill_' + Date.now(),
+          name: chosenNote || getCategory(chosenCat).name,
+          kind: recKindVal,
+          frequency: recFreqVal,
+          amount: amount / cur.rate,
+          dueDate: recDueVal,
+          categoryId: chosenCat || 'bills',
+          accountId,
+          installmentsTotal: recInstVal,
+          installmentsPaid: 0,
+          paid: false
+        });
+        saveState();
+        addedRecurring = true;
+      }
       document.getElementById('modalQuickAdd').classList.add('hidden');
       render();
-      showToast(generateSmartFeedback(newTx), newTx ? () => deleteTransaction(newTx.id) : null);
+      showToast(addedRecurring ? 'Saved transaction & recurring schedule 🔁' : generateSmartFeedback(newTx), newTx ? () => deleteTransaction(newTx.id) : null);
     });
 
     // Account modal
@@ -3858,13 +4015,61 @@ service cloud.firestore {
       });
     }
 
-    // Edit existing recurring bill / credit card
+    // Reusable in-page Delete Confirmation Modal
+    let pendingConfirmAction = null;
+    function openConfirmModal({ title = 'Confirm Delete', message = 'Are you sure you want to delete this item?', confirmLabel = 'Delete', onConfirm }) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      document.getElementById('btnConfirmOk').textContent = confirmLabel;
+      pendingConfirmAction = typeof onConfirm === 'function' ? onConfirm : null;
+      document.getElementById('modalConfirm').classList.remove('hidden');
+    }
+    document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+      pendingConfirmAction = null;
+      document.getElementById('modalConfirm').classList.add('hidden');
+    });
+    document.getElementById('btnConfirmOk').addEventListener('click', () => {
+      const fn = pendingConfirmAction;
+      pendingConfirmAction = null;
+      document.getElementById('modalConfirm').classList.add('hidden');
+      if (fn) fn();
+    });
+
+    // Toggle recurring fields in Quick Add modal
+    const txMakeRecEl = document.getElementById('txMakeRecurring');
+    if (txMakeRecEl) {
+      txMakeRecEl.addEventListener('change', () => {
+        document.getElementById('txRecurringFields').classList.toggle('hidden', !txMakeRecEl.checked);
+      });
+    }
+
+    // Edit existing recurring bill / credit card (all creation fields available)
     function openEditBillModal(billId) {
-      const bill = ws().bills.find(b => b.id === billId);
+      const space = ws();
+      const bill = space.bills.find(b => b.id === billId);
       if (!bill) return;
       const cur = CURRENCIES[state.currency] || CURRENCIES.PHP;
+      const expCats = CATEGORIES.filter(c => c.type === 'expense');
       document.getElementById('goalModalTitle').textContent = `Edit ${escapeHtml(bill.name)}`;
       document.getElementById('goalModalForm').innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Type</label>
+            <select id="editBillKind" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-2 outline-none">
+              <option value="credit_card" ${bill.kind === 'credit_card' ? 'selected' : ''}>Credit Card</option>
+              <option value="expense" ${bill.kind !== 'credit_card' ? 'selected' : ''}>Other Expense</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Frequency</label>
+            <select id="editBillFreq" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-2 outline-none">
+              <option value="monthly" ${(bill.frequency || 'monthly') === 'monthly' ? 'selected' : ''}>Monthly</option>
+              <option value="biweekly" ${bill.frequency === 'biweekly' ? 'selected' : ''}>Bi-weekly</option>
+              <option value="weekly" ${bill.frequency === 'weekly' ? 'selected' : ''}>Weekly</option>
+              <option value="yearly" ${bill.frequency === 'yearly' ? 'selected' : ''}>Yearly</option>
+            </select>
+          </div>
+        </div>
         <div>
           <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Name</label>
           <input id="editBillName" type="text" value="${escapeHtml(bill.name)}" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-3 py-2 outline-none" />
@@ -3875,21 +4080,80 @@ service cloud.firestore {
             <input id="editBillAmt" type="number" step="any" value="${(bill.amount * cur.rate).toFixed(2)}" class="w-full text-xs font-bold bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-3 py-2 outline-none" />
           </div>
           <div>
-            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Next Due</label>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Next Due Date</label>
             <input id="editBillDue" type="date" value="${escapeHtml(bill.dueDate)}" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-2 outline-none" />
           </div>
         </div>
-        <button id="btnConfirmEditBill" type="button" class="w-full py-2.5 rounded-2xl bg-[#2C221E] dark:bg-yuzu text-white dark:text-[#1A120C] font-bold text-sm">Save Changes</button>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Category</label>
+            <select id="editBillCat" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-2 outline-none">
+              ${expCats.map(c => `<option value="${c.id}" ${c.id === (bill.categoryId || 'bills') ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Pay From Account</label>
+            <select id="editBillAcc" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-2 py-2 outline-none">
+              ${space.accounts.map(a => `<option value="${a.id}" ${a.id === bill.accountId ? 'selected' : ''}>${escapeHtml(a.name)}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Installments Total (0=∞)</label>
+            <input id="editBillInstTotal" type="number" min="0" value="${bill.installmentsTotal || 0}" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-3 py-2 outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-[#7A6A5F] mb-1">Installments Paid</label>
+            <input id="editBillInstPaid" type="number" min="0" value="${bill.installmentsPaid || 0}" class="w-full text-xs bg-white dark:bg-[#191411] border border-[#E5DACB] dark:border-[#3A2E27] rounded-xl px-3 py-2 outline-none" />
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-medium cursor-pointer select-none pt-0.5">
+          <input id="editBillPaid" type="checkbox" ${bill.paid ? 'checked' : ''} class="w-4 h-4 rounded accent-emerald-600" />
+          <span>Mark current cycle as paid</span>
+        </label>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button id="btnDeleteEditBill" type="button" class="py-2.5 rounded-2xl bg-rose-50 dark:bg-rose-900/30 text-rose-600 font-semibold text-xs hover:opacity-85 transition">Delete</button>
+          <button id="btnConfirmEditBill" type="button" class="py-2.5 rounded-2xl bg-[#2C221E] dark:bg-yuzu text-white dark:text-[#1A120C] font-bold text-xs shadow-sm hover:opacity-95 transition">Save Changes</button>
+        </div>
       `;
       document.getElementById('modalGoalAction').classList.remove('hidden');
+      document.getElementById('btnDeleteEditBill').addEventListener('click', () => {
+        openConfirmModal({
+          title: 'Delete Recurring Item',
+          message: `Remove "${bill.name}" from your recurring schedule?`,
+          confirmLabel: 'Delete',
+          onConfirm: () => {
+            space.bills = space.bills.filter(b => b.id !== bill.id);
+            saveState();
+            document.getElementById('modalGoalAction').classList.add('hidden');
+            render();
+            showToast(`Removed "${bill.name}"`);
+          }
+        });
+      });
       document.getElementById('btnConfirmEditBill').addEventListener('click', () => {
         const name = document.getElementById('editBillName').value.trim();
         const amt = parseFloat(document.getElementById('editBillAmt').value);
         const due = document.getElementById('editBillDue').value || bill.dueDate;
+        const kind = document.getElementById('editBillKind').value;
+        const freq = document.getElementById('editBillFreq').value;
+        const categoryId = document.getElementById('editBillCat').value || 'bills';
+        const accountId = document.getElementById('editBillAcc').value || bill.accountId;
+        const instTotal = Math.max(0, parseInt(document.getElementById('editBillInstTotal').value, 10) || 0);
+        const instPaid = Math.max(0, parseInt(document.getElementById('editBillInstPaid').value, 10) || 0);
+        const paid = document.getElementById('editBillPaid').checked;
         if (!name || !amt || amt <= 0) return showToast('Enter a valid name and amount');
         bill.name = name;
+        bill.kind = kind;
+        bill.frequency = freq;
         bill.amount = amt / cur.rate;
         bill.dueDate = due;
+        bill.categoryId = categoryId;
+        bill.accountId = accountId;
+        bill.installmentsTotal = instTotal;
+        bill.installmentsPaid = instTotal > 0 ? Math.min(instPaid, instTotal) : instPaid;
+        bill.paid = paid;
         saveState();
         document.getElementById('modalGoalAction').classList.add('hidden');
         render();
